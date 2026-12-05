@@ -6,8 +6,6 @@ require "uri"
 module OhSpotted
   # Request serialization: path filling, query pairs and JSON bodies.
   module Serialization
-    QUERY_STRING_PARAMS = { "/products/{id}/check" => %w[wait] }.freeze
-
     module_function
 
     # Fills {name} path segments, then returns [path, query_pairs, body].
@@ -25,9 +23,7 @@ module OhSpotted
       end
 
       if %w[POST PATCH].include?(method)
-        # The API reads wait from the query string on POST /products/{id}/check.
-        globals = QUERY_STRING_PARAMS.fetch(path_template, []).filter_map { |name| [name, wire_string(name, remaining.delete(name))] if remaining.key?(name) }
-        return [path, globals, remaining]
+        return [path, [], remaining]
       end
 
       pairs = []

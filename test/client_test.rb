@@ -53,20 +53,17 @@ class ClientTest < Minitest::Test
     refute_includes call[:url], "?"
   end
 
-  def test_wait_location_depends_on_the_endpoint
-    @client.request("POST", "/products/{id}/check", { id: "p1", wait: true })
-    assert_equal "https://www.ohspotted.com/api/v1/products/p1/check?wait=true", @transport.calls[0][:url]
-    assert_empty JSON.parse(@transport.calls[0][:body])
-    @client.request("POST", "/products", { product: "B09DFCB66S", wait: true })
-    assert_equal "https://www.ohspotted.com/api/v1/products", @transport.calls[1][:url]
-    assert_equal({ "product" => "B09DFCB66S", "wait" => true }, JSON.parse(@transport.calls[1][:body]))
+  def test_post_sends_parameters_in_the_body
+    @client.request("POST", "/targets", { url: "https://www.linkedin.com/company/linkedin" })
+    assert_equal "https://www.ohspotted.com/api/v1/targets", @transport.calls[0][:url]
+    assert_equal({ "url" => "https://www.linkedin.com/company/linkedin" }, JSON.parse(@transport.calls[0][:body]))
   end
 
   def test_patch_and_delete
-    @client.request("PATCH", "/products/{id}", { id: "p1", paused: true })
+    @client.request("PATCH", "/targets/{id}", { id: "p1", paused: true })
     assert_equal "PATCH", @transport.calls[0][:method]
     assert_equal({ "paused" => true }, JSON.parse(@transport.calls[0][:body]))
-    @client.request("DELETE", "/products/{id}", { id: "p1" })
+    @client.request("DELETE", "/targets/{id}", { id: "p1" })
     assert_equal "DELETE", @transport.calls[1][:method]
     assert_nil @transport.calls[1][:body]
   end
