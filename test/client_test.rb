@@ -19,7 +19,7 @@ class ClientTest < Minitest::Test
   def test_reads_api_key_from_environment
     with_env("OHSPOTTED_API_KEY", "env-key") do
       client = OhSpotted::Client.new(transport: @transport)
-      client.request("GET", "/account")
+      client.request("GET", "/usage")
     end
     assert_equal "Bearer env-key", @transport.calls.first[:headers]["Authorization"]
   end
@@ -112,7 +112,7 @@ class ClientTest < Minitest::Test
 
   def test_api_error
     @transport.respond { json_response({ "error" => "Invalid API Key" }, 401) }
-    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/account") }
+    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/usage") }
     assert_equal 401, error.status
     assert_nil error.error_code
     assert_equal "Invalid API Key", error.message
@@ -121,14 +121,14 @@ class ClientTest < Minitest::Test
 
   def test_non_json_error_body
     @transport.respond { [502, {}, "Bad gateway"] }
-    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/account", max_retries: 0) }
+    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/usage", max_retries: 0) }
     assert_equal 502, error.status
     assert_equal "Bad gateway", error.raw_response.body
   end
 
   def test_transport_error
     @transport.respond { raise IOError, "network down" }
-    assert_raises(OhSpotted::TransportError) { @client.request("GET", "/account", max_retries: 0) }
+    assert_raises(OhSpotted::TransportError) { @client.request("GET", "/usage", max_retries: 0) }
   end
 
   def test_retries_then_succeeds
@@ -142,24 +142,24 @@ class ClientTest < Minitest::Test
 
       json_response({ "ok" => true })
     end
-    assert client.request("GET", "/account").json?
+    assert client.request("GET", "/usage").json?
     assert_equal 4, @transport.calls.size
   end
 
   def test_retry_limits_and_client_errors
     client = OhSpotted::Client.new(api_key: "k", transport: @transport, retry_delay: 0.001, max_retries: 2)
     @transport.respond { json_response({ "error" => "busy" }, 503) }
-    assert_raises(OhSpotted::APIError) { client.request("GET", "/account") }
+    assert_raises(OhSpotted::APIError) { client.request("GET", "/usage") }
     assert_equal 3, @transport.calls.size
     @transport.respond { json_response({ "error" => "Payment required" }, 402) }
-    assert_raises(OhSpotted::APIError) { client.request("GET", "/account") }
+    assert_raises(OhSpotted::APIError) { client.request("GET", "/usage") }
     assert_equal 4, @transport.calls.size
   end
 
   def test_429_is_not_retried
     client = OhSpotted::Client.new(api_key: "k", transport: @transport, retry_delay: 0.001)
     @transport.respond { json_response({ "error" => { "code" => "rate_limited", "message" => "Slow down" } }, 429) }
-    error = assert_raises(OhSpotted::APIError) { client.request("GET", "/account") }
+    error = assert_raises(OhSpotted::APIError) { client.request("GET", "/usage") }
     assert_equal 429, error.status
     assert_equal "rate_limited", error.error_code
     assert_equal 1, @transport.calls.size
@@ -178,7 +178,7 @@ class ClientTest < Minitest::Test
         calls == 1 ? json_response({ "error" => message }, 401) : json_response({})
       end
       begin
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
       rescue OhSpotted::APIError
         nil
       end
@@ -188,7 +188,7 @@ class ClientTest < Minitest::Test
 
   def test_nested_error_message
     @transport.respond { json_response({ "error" => { "code" => "no_credits", "message" => "No credits left" } }, 402) }
-    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/account") }
+    error = assert_raises(OhSpotted::APIError) { @client.request("GET", "/usage") }
     assert_equal "No credits left", error.error_message
     assert_equal "no_credits", error.error_code
     assert_equal 402, error.status

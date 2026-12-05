@@ -47,7 +47,7 @@ Each method uses the HTTP verb of its endpoint. `GET` and `DELETE` send paramete
 ## Any endpoint
 
 ```ruby
-response = client.request("GET", "/account")
+response = client.request("GET", "/usage")
 ```
 
 ## Errors
